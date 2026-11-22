@@ -1,0 +1,8 @@
+# 采图与出图依赖
+Pillow>=10
+numpy
+requests
+websocket-client
+opencv-python
+rapidocr-onnxruntime
+ultralytics

@@ -1,0 +1,21 @@
+{
+  "_说明": "把 src_files 换成你自己的图，cover/singles/collages 里的数字是 src_files 的下标(从1开始)",
+  "output_root": "D:/your-workspace",
+  "date": "2026-11-22",
+  "store": "某某店(某某分店)",
+  "src_files": [
+    "D:/tmp/1.jpg",
+    "D:/tmp/2.jpg",
+    "D:/tmp/3.jpg",
+    "D:/tmp/4.jpg",
+    "D:/tmp/5.jpg",
+    "D:/tmp/6.jpg",
+    "D:/tmp/7.jpg"
+  ],
+  "cover": 1,
+  "cover_lines": ["岳阳·某某商圈", "招牌菜名", "一句卖点"],
+  "cover_sub": "某某店(某某分店)",
+  "singles": [2, 3, 4, 5],
+  "collages": [["tb2", [6, 7]]],
+  "note_file": "D:/tmp/商铺点评笔记.txt"
+}

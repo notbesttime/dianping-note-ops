@@ -1,0 +1,24 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# 运行产物（不要提交到仓库）
+out/
+_tmp/
+t/
+*.zip
+
+# 个人数据
+published.local.json
+# 本机路径配置（不要提交）
+bsk.path
+*.path
+*.local.json
+.env
+
+# 系统
+.DS_Store
+Thumbs.db
+desktop.ini
