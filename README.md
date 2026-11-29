@@ -72,6 +72,72 @@ C 盘一般是系统盘。Python 依赖（`ultralytics` 会顺带拉 torch，好
 - **发布指引**：不同奖励对应不同入口，别发错池子。
 - **每天自动**：问清时间与篇数后建定时任务。
 
+## 建议在 DSH 中使用
+
+> 本仓库是**agent 无关**的——任何能跑 Python、能读写文件的 agent 都能用。
+> 但如果你用 **DSH**（DeepSeek Harness），有几处它明显更顺：
+
+### 为什么 DSH 合适
+
+| DSH 能力 | 在这个流程里干什么 |
+|---|---|
+| **定时任务 `schedule_create`** | 每天 19:00 自动跑一篇，出图出文案后推给你，你只负责点发布 |
+| **多 agent 并行** | `published.json` 是跨 agent 共享台账——多个 agent 同时开工不会撞店 |
+| **`run_code` 沙箱** | 直接跑 Python 脚本、读写工作区、写文件回磁盘 |
+| **子 agent 分工** | 一个查数据、一个筛图、一个写文案，可并行 |
+| **会话内记忆** | 踩过的坑写回 `references/07-troubleshooting.md`，越用越值钱 |
+
+### DSH 下的推荐装法
+
+```bash
+# 1. 克隆到插件库
+git clone https://github.com/notbesttime/dianping-note-ops.git "D:/下载游戏/DSH/插件库/dianping-note-ops"
+
+# 2. 装进 skills 目录（junction 软链，改仓库即时生效）
+#    Windows 以管理员身份跑：
+cmd /c mklink /J "C:\Users\<你的用户名>\.agents\skills\dianping-note-ops" "D:\下载游戏\DSH\插件库\dianping-note-ops"
+
+# 3. 装依赖
+pip install -r scripts/requirements.txt
+
+# 4. 浏览器（采图要 9222 + 小红书登录态）
+pwsh -File scripts/xhs_env.ps1
+```
+
+### DSH 专属提示词
+
+DSH 用户可以直接说：
+
+```
+做一篇大众点评笔记
+做三篇
+今天做哪家店？
+查一下 XX 店做过没
+把这篇发到大众点评（入口选创作分成）
+```
+
+装好 skill 后 DSH 会自动认得「大众点评笔记/探店笔记/发点评/涨真探官进度」这类说法。
+
+### DSH 下的两个注意事项
+
+1. **别把工作区放 C 盘**。DSH 的定时任务与多 agent 会产生大量临时文件，
+   素材+依赖容易把系统盘塞满。放 D/E 盘更稳。
+2. **定时任务里不要写死路径**。prompt 里用 `<工作区>` 占位，
+   让 agent 每次按实际路径跑；写死的路径在换机/换盘后会静默失败。
+
+### 一条已验证的自动化链路
+
+```
+schedule_create(
+  title: "大众点评笔记·每日一篇",
+  prompt: "读 dianping-note-ops 技能（SKILL.md + references/08-automation.md），按清单跑今天的 1 篇笔记……",
+  daily: { time: "19:00:00", time_zone: "Asia/Shanghai" }
+)
+```
+
+跑完自动：环境自检 → 查台账 → 选店 → 取数 → 采图 → 筛图 → 出图 → 写文案 → 校验 → 交付。
+**发布仍由用户本人点**——脚本不做代发、不模拟点击、不碰虚拟定位。
+
 ## 两条浏览器路线，自己判断
 
 CDP 和 bsk **不是二选一，是两条都能走通的路**。开工先探测：
@@ -97,11 +163,27 @@ bsk 的唯一门槛是**浏览器扩展**——扩展装在哪个浏览器上，
 `published.json` 是**多 agent 共用**的已做店铺清单，**开工前必查**：
 
 ```bash
-python scripts/memory.py check --workspace <WS> --store "店名" --days 7   # 撞了就换店
+# 查这家做过没（撞了就换店）
+python scripts/memory.py check --workspace <WS> --store "店名" --days 7
+
+# 查这个商圈（同商圈同品类连续发也容易判低质）
+python scripts/memory.py check --workspace <WS> --area "商圈" --days 7
+
+# 做完立刻记回去
 python scripts/memory.py add   --workspace <WS> --store "全名含分店" \
-       --area "城市+区+社区+门牌" --title "标题" \
-       --picks "选了哪几张图" --notes "图数/字数/数据来源"
+       --area "商圈+街道门牌" --picks "选了哪几张图" \
+       --notes "图数/字数/数据来源" --status 未确认
 ```
+
+台账字段：
+
+| 字段 | 写什么 |
+|---|---|
+| `name` | 店全名，**必须带分店后缀** |
+| `date` / `status` | 日期 / 未确认·已发布·已放弃 |
+| `area` | 商圈+街道门牌 → 用来查同商圈 |
+| `picks` | 这篇选了哪些图（几个字）→ 下一轮避开重复画面 |
+| `notes` | 其他补充：图数/字数/数据来源/榜单/放弃原因 |
 
 **粒度必须到分店**：「岳阳」不算，「姜家小馆(太阳桥市场店)」才算——同名品牌同城多店很常见。
 放弃的店也记（`--status 已放弃`），下次搜到同一家直接跳过。

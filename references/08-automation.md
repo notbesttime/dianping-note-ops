@@ -30,6 +30,7 @@ schedule_create({
 ### 第 1 步：选店（2 分钟）
 - [ ] **先查台账**（这一步不能省）：`python scripts/memory.py check --workspace <工作区> --store "<店名>" --days 7   # 查 published.json`
       退出码 1 就换店。同店不同分店、同商圈同品类也要避开（见 references/03 一点五）
+- [ ] 再查商圈：`python scripts/memory.py check --workspace <工作区> --area "<商圈>" --days 7`
 - [ ] 看用户有没有指定店；没有就按 references/03 的规则挑 2–3 个候选，**让用户点一个**（不要自己拍板就开做）
 - [ ] 搜一次 XHS 看有没有避雷帖，有就放弃这家
 - [ ] 放弃的店也写台账（`--status 已放弃`），下次搜到同店直接跳过
