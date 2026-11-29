@@ -8,15 +8,80 @@ description: 大众点评探店笔记流水线：选店→取真实数据→小�
 一句话：把「今天发哪家店、图从哪来、文案怎么写、从哪个入口发」这一整套，压成一条能每天自动跑的生产线。
 
 适用对象：想靠大众点评的图文笔记赚零花钱的普通用户（学生、上班族都行）。
-技术底座三件套：本 skill 的流程规范 + ayi-tandian-skill（采图/拼图/封面脚本）+ 浏览器（CDP 或 bsk，读页面用）。
+技术底座三件套：本 skill 的流程规范 + ayi-tandian-skill（采图/拼图/封面脚本）+ 浏览器（**CDP 或 bsk，开工先探测自己选**）。
 
 > **可移植性**：方法论、scripts/ 里的 Python 脚本、连浏览器的 bsk（独立 CLI）、采图脚本都通用；**真正绑 DSH 的只有 schedule_create 定时任务**这一处（以及 DSH 注入的 bsk_* 便利工具）。换到别的 agent/系统见 **references/09-portability.md**。
 
-## 一、开工前先问用户三件事（不问就别动手）
+## 一、开工前先问用户（问一次，别反复问）
+
+**做哪篇相关：**
 
 1. **今天做哪家店？** 用户给了店名就照做；说“最近的”“随便挑一家”时，按下面的挑店规则给 2–3 个候选让用户点一个。
 2. **做几篇？** 默认 1 篇；同一家店最多 2 篇，两篇切入角度必须不同（一篇写招牌菜、一篇写环境/性价比之类）。
 3. **图从哪来？** 默认我去小红书抓；用户有实拍图就优先用实拍（实拍当封面，网络图补细节）。
+
+**浏览器相关（第一次开工问，之后记着别再问）：**
+
+4. **你平时用哪个浏览器？小红书登录态在哪个浏览器里？**
+   → 采图要用「已登录小红书」那个浏览器；错了会采回来一堆「仅封面」。
+5. **Edge（或你用的浏览器）装了 BrowserSkill 扩展吗？**
+   → 装了才能用 bsk 复用登录态读点评/地图；没装就全走 CDP，
+   但要在 CDP 那个窗口手动登录一次。
+
+问完跑 `python scripts/browser_probe.py --json` 确认现状，把结论记下来。
+
+## 一点五、三条铁律（每次开工先过一遍）
+
+### 1. 浏览器路线：先探测，AI 自己判断
+
+CDP 和 bsk **是两条都能走通的路，不是二选一**。开工先探测，不要凭印象选：
+
+    python scripts/browser_probe.py --json          # 看现状
+    python scripts/browser_probe.py --start-bsk    # 顺带把 bsk daemon 拉起来
+    python scripts/browser_probe.py --start-cdp    # 顺带把 9222 调试窗口拉起来
+
+判断依据只有一个：**哪个浏览器里有这个站点的登录态**。
+有登录态的那条路读任何页面都不会撞「验证中心」滑块。
+
+- bsk daemon 活着 → 读页面用 bsk（`scripts/bsk_helper.py`），采图用 CDP（隔离 profile，不污染人的浏览器）
+- 没 bsk → 全部走 CDP，但要在那个窗口手动登录一次
+- 两条都通 → **混合最省事**：bsk 开页面拿身份，页面内 `fetch` 拿 JSON
+
+**问用户一次即可**：平时用哪个浏览器？小红书登录态在哪个浏览器？Edge 装 BrowserSkill 扩展了吗？
+（这是 bsk 唯一门槛——bsk = daemon + 扩展 + CLI，扩展在哪个浏览器上就只能控制那个。）
+问完记下来，别每篇重问。详见 references/06-browser-automation.md 零点五。
+
+### 2. 选店前先查 published.json，一周内不重复
+
+`published.json` 是**多 agent 共用**的已写店台账，**每个 agent 都要读它**。
+
+    python scripts/memory.py check --workspace <工作区> --store "<店名>" --days 7
+    # 或者用底层脚本：python scripts/check_published.py "<店名>"
+
+退出码 1 = 最近写过，换店。**粒度要到分店**：「岳阳」不算，「姜家小馆(太阳桥市场店)」才算。
+同名品牌同城多店很常见（拾余年有岳阳楼店/五里牌店，姜家小馆长沙还有一家）。
+同商圈同品类连续发也容易判低质。
+
+> 2026-11-29 教训：防空洞土菜馆 11-25 已在 published.json 里，
+> 因为没查它又做了一遍。**开工第一步就查，别等做完才发现。**
+
+### 3. 每篇做完立刻记回 published.json
+
+    python scripts/memory.py add --workspace <工作区> \
+      --store "<全名含分店>" \
+      --area "<城市+区+社区+街道门牌>" \
+      --title "<标题>" \
+      --picks "<选了哪几张图，几个字>" \
+      --notes "<图数/字数/数据来源/榜单>" \
+      --status 未确认
+
+写回的是 published.json（保持既有 name/date/status/notes 格式，别的 agent 也读得懂）。
+详细位置和选图摘要写进 notes 字段。
+
+**放弃的店也要记**（`--status 已放弃`），下次搜到同一家直接跳过：
+
+    python scripts/memory.py add --workspace <工作区> --store "<店名>" \
+      --area "<位置>" --picks "<为什么放弃>" --notes "<避雷帖/异地/图文不符>" --status 已放弃
 
 ## 二、硬性红线（违反任何一条就重做）
 
@@ -84,7 +149,7 @@ description: 大众点评探店笔记流水线：选店→取真实数据→小�
 | references/08-automation.md | 每日自动化的执行清单 |
 | references/09-portability.md | 哪些绑 DSH、换环境怎么替代（给非 DSH 的 AI 看） |
 | references/10-image-fallback.md | **采图失败怎么诊断、怎么兜底（手动采图）** |
-| scripts/ | 可直接调用的 6 个脚本 |
+| scripts/ | 脚本：`memory.py`（已写店台账）、`bsk_helper.py`（bsk 读页面/查 POI）、`check_env.py`、`xhs_search.py`、`cdp_read.py`、`contact_sheet.py`、`check_dedup.py`、`build_note.py`、`check_copy.py` |
 
 ## 七点五、先确认这个 agent 能干到哪一步
 

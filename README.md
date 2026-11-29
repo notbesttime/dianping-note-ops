@@ -72,6 +72,40 @@ C 盘一般是系统盘。Python 依赖（`ultralytics` 会顺带拉 torch，好
 - **发布指引**：不同奖励对应不同入口，别发错池子。
 - **每天自动**：问清时间与篇数后建定时任务。
 
+## 两条浏览器路线，自己判断
+
+CDP 和 bsk **不是二选一，是两条都能走通的路**。开工先探测：
+
+```bash
+python scripts/browser_probe.py --json          # 看现状，给出 default_read / default_collect
+python scripts/browser_probe.py --start-bsk    # 顺带把 bsk daemon 拉起来
+python scripts/browser_probe.py --start-cdp    # 顺带把 9222 调试窗口拉起来
+```
+
+判据只有一个：**哪个浏览器里有这个站点的登录态**。有登录态的那条路读任何页面都不撞滑块。
+
+| 探测结果 | 读点评/地图 | 小红书采图 |
+|---|---|---|
+| `bsk_daemon: true` | bsk（`scripts/bsk_helper.py`） | CDP（隔离 profile） |
+| 只有 bsk.exe 没 daemon | 先 `--start-bsk`；起不来退回 CDP | CDP |
+| 没装 bsk | CDP（要在该窗口手动登录一次） | CDP |
+
+bsk 的唯一门槛是**浏览器扩展**——扩展装在哪个浏览器上，bsk 就只能控制那个。
+
+## 已写店台账（published.json）
+
+`published.json` 是**多 agent 共用**的已做店铺清单，**开工前必查**：
+
+```bash
+python scripts/memory.py check --workspace <WS> --store "店名" --days 7   # 撞了就换店
+python scripts/memory.py add   --workspace <WS> --store "全名含分店" \
+       --area "城市+区+社区+门牌" --title "标题" \
+       --picks "选了哪几张图" --notes "图数/字数/数据来源"
+```
+
+**粒度必须到分店**：「岳阳」不算，「姜家小馆(太阳桥市场店)」才算——同名品牌同城多店很常见。
+放弃的店也记（`--status 已放弃`），下次搜到同一家直接跳过。
+
 ## 安装
 
 ### 1. 依赖
@@ -113,7 +147,7 @@ google-chrome --remote-debugging-port=9222 --remote-allow-origins=* \
 | # | 做什么 | 命令 |
 |---|---|---|
 | 1 | 先看这个 agent 能干到哪一步 | `python scripts/probe_capability.py` |
-| 2 | 查这家店做过没（多 agent 防撞店） | `python scripts/check_published.py "店名"` |
+| 2 | 查这家店做过没（多 agent 防撞店） | `python scripts/memory.py check --workspace <WS> --store "店名" --days 7` |
 | 3 | 采图（小红书，10 张起） | 采图脚本；失败就按 references/10 走手动 |
 | 4 | 出一张总览图逐张筛 | `python scripts/contact_sheet.py <图目录> out.jpg` |
 | 5 | 图之间查重 | `python scripts/check_dedup.py <图目录>` |
@@ -140,7 +174,8 @@ references/
   09-portability.md      哪些能搬、换环境怎么替代
 scripts/                 probe / check_env / xhs_env / cdp_read / xhs_search
                          contact_sheet / check_dedup / build_note / check_copy
-                         check_published / requirements
+                         check_published / memory / browser_probe / bsk_helper
+                         requirements
 bundle/                  给非文件系统 agent 的一页提示词 + 多平台部署说明
 ```
 
@@ -150,8 +185,11 @@ bundle/                  给非文件系统 agent 的一页提示词 + 多平台
 # 0. 先看这个 agent 能干到哪一步
 python scripts/probe_capability.py
 
-# 1. 查这家店做过没
-python scripts/check_published.py "店名"
+# 1. 查这家店做过没（published.json，多 agent 共用）
+python scripts/memory.py check --workspace <WS> --store "店名" --days 7
+
+# 1b. 探测浏览器路线（CDP 还是 bsk，自己判断）
+python scripts/browser_probe.py --json
 
 # 2. 采图（需要 9222 端口已开且已登录小红书）
 python xhs_downloader_v4.py --keyword "店名" --count 10 --port 9222 --dir <工作区> --date t --folder <短名>

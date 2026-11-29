@@ -33,7 +33,12 @@
 | 过验证码/滑块 | 没有 request-help 面板 → **暂停并请用户手动处理**，处理完再继续。不要试图绕过 |
 | 需要点按/填表 | Playwright 或 puppeteer 都能替代 bsk 的 click/fill |
 
-要点：**采图和读页只要 CDP，不需要 bsk**。bsk 的价值只在「复用已登录窗口 + 弹面板请人帮忙」这两件事上。
+要：**两条路是等价的**，按可用性选——CDP 走协议直连，bsk 走扩展复用已登录窗口。
+本机两种浏览器都装了（Chrome + Edge，Edge 是默认浏览器），bsk 也装好并接了 Edge，所以两条路都通。
+换机器时跑 `python scripts/browser_probe.py --json` 探测，脚本会给出 default_read / default_collect 建议。
+
+bsk 不可替代的地方只有两个：**复用已登录窗口**、**弹面板请人过验证码**。
+其余（读页面、拿数据、点按钮）CDP 都能做，只是要先在那个窗口登录一次。
 
 ### 2. 每日自动化（schedule_create → 三种替代）
 
@@ -63,7 +68,7 @@
 必须有：
 
 1. Python 3.10+，装 Pillow / numpy / requests / websocket-client（opencv 仅采集器需要）。
-2. 一个 Chrome 或 Edge，能开 --remote-debugging-port=9222，并已登录小红书。
+2. 一个 Chrome 或 Edge，能开 --remote-debugging-port=9222，并已登录小红书（bsk 是可选项，装了就多一条更省事的路）。
 3. xhs_downloader_v4.py（来自 ayi-tandian-skill 仓库）——或者用自己的方式拿到 >=7 张小红书原图，跳过它。
 4. 本技能目录（整份拷走即可，脚本支持命令行传绝对路径）。
 5. 一个中文字体（封面用站酷快乐体，没有会自动回落微软雅黑）。
