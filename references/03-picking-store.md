@@ -36,6 +36,12 @@
 
 退出码 1 = 最近 7 天写过相似店，**换店**。
 
+再查一次**商圈**（同商圈同品类连续发也容易判低质）：
+
+    python scripts/memory.py check --workspace <工作区> --area "<商圈>" --days 7
+
+台账字段：`name`（带分店）/ `date` / `status` / `area`（商圈+门牌）/ `picks`（选图摘要）/ `notes`（补充）。
+
 ### 记（每篇做完立刻记，不要攒）
 
     python scripts/memory.py add --workspace <工作区> \

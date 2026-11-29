@@ -65,7 +65,8 @@ def main():
     a.add_argument('--notes', default='')
     a.add_argument('--status', default='未确认', help='未确认 / 已发布 / 已放弃')
     c = sub.add_parser('check'); c.add_argument('--workspace', required=True)
-    c.add_argument('--store', required=True); c.add_argument('--days', type=int, default=7)
+    c.add_argument('--store', default=''); c.add_argument('--days', type=int, default=7)
+    c.add_argument('--area', default='', help='按商圈查：同商圈连续发容易判低质')
     l = sub.add_parser('list'); l.add_argument('--workspace'); l.add_argument('--days', type=int, default=0)
     args = ap.parse_args()
 
@@ -80,19 +81,47 @@ def main():
     stores = data.setdefault('stores', [])
 
     if args.cmd == 'add':
-        note = ' / '.join(x for x in [args.area, args.title,
-                                       ('选图:' + args.picks) if args.picks else '',
-                                       args.notes] if x)
-        stores.append({'name': args.store,
-                       'date': datetime.now().strftime('%Y-%m-%d'),
-                       'status': args.status,
-                       'notes': note})
+        entry = {'name': args.store,
+                 'date': datetime.now().strftime('%Y-%m-%d'),
+                 'status': args.status}
+        if args.area:
+            entry['area'] = args.area
+        if args.picks:
+            entry['picks'] = args.picks
+        extra = ' / '.join(x for x in [args.title, args.notes] if x)
+        if extra:
+            entry['notes'] = extra
+        stores.append(entry)
         save(data, path)
         print('[OK] 已记录到 %s' % path)
-        print('     %s | %s' % (args.store, note))
+        disp = ' / '.join(x for x in [args.area, ('选图:' + args.picks) if args.picks else '',
+                                         args.notes] if x)
+        print('     %s | %s' % (args.store, disp))
         return 0
 
     if args.cmd == 'check':
+        if args.area and not args.store:
+            # 按商圈查：同商圈 + 同品类的连续记录
+            cut = datetime.now() - timedelta(days=args.days)
+            rows = []
+            for s in stores:
+                if s.get('status') == '已放弃':
+                    continue
+                d = parse_date(s.get('date'))
+                if args.days and d and d < cut:
+                    continue
+                a = (s.get('area') or '')
+                if args.area in a:
+                    rows.append(s)
+            if rows:
+                print('[!] 商圈「%s」最近 %d 天已有 %d 条记录：' % (args.area, args.days, len(rows)))
+                for r in rows:
+                    print('  %s  %s  [%s]  %s' % (r.get('date'), r.get('name'), r.get('status'), r.get('notes', '')))
+                print('')
+                print('建议：换商圈，或换品类，避免同一片连发被判低质。')
+                return 1
+            print('[OK] 商圈「%s」最近 %d 天没有记录。' % (args.area, args.days))
+            return 0
         k = args.store.strip()
         kb = brand(k)
         cutoff = datetime.now() - timedelta(days=args.days)
@@ -130,7 +159,14 @@ def main():
             rows = [s for s in stores if (parse_date(s.get('date')) or cutoff) >= cutoff]
         print('台账 %s（%d 条）' % (path, len(stores)))
         for s in rows:
-            print('  %s  %s  [%s]  %s' % (s.get('date'), s.get('name'), s.get('status'), s.get('notes', '')))
+            line = '  %s  %s  [%s]' % (s.get('date'), s.get('name'), s.get('status'))
+            if s.get('area'):
+                line += '  @' + s['area']
+            if s.get('picks'):
+                line += '  选图:' + s['picks']
+            if s.get('notes'):
+                line += '  ' + s['notes']
+            print(line)
         return 0
     return 0
 
