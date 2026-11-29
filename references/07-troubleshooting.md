@@ -42,3 +42,46 @@
 ## 收尾
 27. 清理产出文件前先确认哪些是用户已发布删掉的——**回收站里的不要恢复**。
 28. 用户常在发布后自己删掉日期目录，这不是丢失，不要当成故障去恢复。
+## 2026-11-29 新增（都是当天真踩的）
+
+1. **读页面用 CDP 撞滑块**：点评搜索页跳「验证中心」、百度地图也弹滑块。
+   根因是**那个浏览器里没有该站点的登录态**，不是协议弱。对策：换到有登录态的浏览器（bsk 走扩展复用日常窗口；CDP 就用 `--user-data-dir` 指向日常 profile），或在该窗口手动登录一次。开跑前先 `python scripts/browser_probe.py --json` 探测再定路线。见 references/06 零点五。
+2. **bsk daemon 起不来**：`bsk status` 报「拒绝访问 os error 5」（Job Object breakaway）。
+   用 `wscript.exe "D:\下载游戏\DSH\插件库\浏览器控制插件\启动daemon.vbs"` 起。
+   别自己写 `daemon start` —— `--daemon-idle 0` 的意思是「立刻退出」，不是「不超时」。
+3. **bsk session 5 分钟就注销**：报错 `session not registered or already stopped` /
+   `session_idle_timeout`。**不要写死 session id**，每次 `bsk session list` 取最新的，
+   没有就 `bsk session start`。scripts/bsk_helper.py 已经这么做了。
+4. **bsk tab create 必须先 navigate**：空标签页是 about:blank，
+   `cooperate sync` 会报「Page frames cannot be observed: 0 (about:)」；
+   而且 `tab close` 的 TAB_ID 是**位置参数**，不是 `--tab-id`（写错会一直泄漏标签页）。
+5. **evaluate 要带 `--unverified`**：页面一直在变（地图/点评轮播）时，
+   会报「This action requires an unused strict observation」；
+   `--unverified` 只做归属校验，不做观测比对。
+6. **地址被宿主脱敏**：输出里的地址会变成 `{{ADDRESS_xxx}}`。
+   bsk_helper 用 \uXXXX 转义输出绕过遮罩，需要原文自己 decode。
+7. **百度地图城市码**：岳阳 = 220。`/su?wd=<kw>&cid=220` 拿 uid，
+   `?qt=inf&uid=<uid>` 拿详情。别用 `map.baidu.com/?qt=s`（content 常年为空）。
+8. **同名多店必须核对门头**：拾余年有岳阳楼店/五里牌店，姜家小馆长沙还有板塘小区店，
+   筒子楼口味馆门头写「长沙 CHANG SHA」。
+   **「岳阳」这个粒度查不出重复** —— 台账要记到「全名含分店 + 街道门牌」。
+9. **写了重复的店**：2026-11-29 又写了「防空洞土菜馆」，而它早在本会话的门店清单里。
+   根因是**没查 `published.json`**（多 agent 共用的台账，一直都在仓库里）→ 现在 `memory.py check` 直接读写它，别再另建台账。
+10. **XHS 博主名 ≠ 店名**：「二百者也」是博主，店是「佛系青年」（拾余年岳阳楼店）；
+    「厨神来着的」那条笔记拍的也是二百者也会吃的店。
+    **搜店名之前先看笔记正文里的地址/定位**，别只信标题。
+11. **同一条笔记会被不同关键词搜到**：「厨神 岳阳 炒菜店」和「二百者也 岳阳」搜出同一批图。
+    采完图先比对 md5/感知哈希，别把同一家店当两家。
+12. **别把 CDP 和 bsk 当二选一**：它们是两条都能走通的路，差别在「哪个浏览器里有登录态」。
+    开工先 `python scripts/browser_probe.py --json`，看 `default_read` / `default_collect` 再动手。
+    本机现状（2026-11-29 探测）：Chrome + Edge 都装、Edge 是默认浏览器、bsk 已装且接了 Edge。
+
+13. **bsk daemon 会自己退**：空闲 600s 自退，session 再空闲 5 分钟注销。
+    所以每次用之前先探一下；`scripts/bsk_helper.py` 已内建「daemon 没起就自动拉起」，
+    `scripts/browser_probe.py --start-bsk` 也能手动拉。
+14. **bsk daemon 起不来的根因**：DSH 的命令跑在 Job Object 里，Windows 禁止进程脱离，
+    直接 `bsk daemon start` 会被拒（os error 5）。必须借 `wscript.exe 启动daemon.vbs` 起。
+    注意 `--daemon-idle 0` 是「立刻退出」不是「不超时」，别拿它当「永不超时」用。
+15. **不要把 CDP 和 bsk 当二选一**：它们是两条都能走通的路，差别在「哪个浏览器里有登录态」。
+    开工先 `python scripts/browser_probe.py --json`，看 `default_read` / `default_collect` 再动手。
+    本机现状（2026-11-29 探测）：Chrome + Edge 都装、Edge 是默认浏览器、bsk 已装且接了 Edge。

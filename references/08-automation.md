@@ -23,21 +23,32 @@ schedule_create({
 
 ### 第 0 步：环境（30 秒）
 - [ ] `python scripts/check_env.py` 全绿
-- [ ] 9222 端口活着（`cdp_read.py --ping`），小红书是登录态
+- [ ] **`python scripts/browser_probe.py --json`** ← 定路线用这一步，别凭印象选
+- [ ] 小红书是登录态（在用户实际用的那个浏览器里）
 - [ ] 空闲内存 ≥ 1.5GB
 
-### 第 1 步：选店（1 分钟）
+### 第 1 步：选店（2 分钟）
+- [ ] **先查台账**（这一步不能省）：`python scripts/memory.py check --workspace <工作区> --store "<店名>" --days 7   # 查 published.json`
+      退出码 1 就换店。同店不同分店、同商圈同品类也要避开（见 references/03 一点五）
 - [ ] 看用户有没有指定店；没有就按 references/03 的规则挑 2–3 个候选，**让用户点一个**（不要自己拍板就开做）
-- [ ] 检查这家店最近 3 个月有没有写过（看 workspace 的日期目录 + README）
+- [ ] 搜一次 XHS 看有没有避雷帖，有就放弃这家
+- [ ] 放弃的店也写台账（`--status 已放弃`），下次搜到同店直接跳过
 
 ### 第 2 步：取数（2 分钟）
+- [ ] 按第 0 步探测出的路线取数（references/06 零点五）：
+      - bsk 可用 → `python scripts/bsk_helper.py poi "<店名>"` 拿 uid →
+        `python scripts/bsk_helper.py detail <uid>` 拿地址/电话/营业/人均/评分/榜单
+      - 只有 CDP → `python scripts/cdp_read.py "<url>" 8` 读 innerText
+      - 两者都有 → 混合：bsk 开页面，页面内 fetch 拿 JSON（最快）
 - [ ] 点评 `/shop/<id>` 读 innerText；403 就转 Trip.com JSON-LD
 - [ ] 记下：全名/商圈/地址/营业时间/评分与条数/人均/招牌/一条真实差评
 - [ ] 拿不到的字段，明确标记为“未读取”，文案里就不写
 
 ### 第 3 步：采图（3–5 分钟）
 - [ ] 关键词：先精确店名，再「店名+招牌菜」
-- [ ] `--count 10`，拿到 ≥7 张候选
+- [ ] `--count 12`，拿到 ≥7 张候选
+- [ ] 采图默认走 CDP（隔离 profile，不污染用户日常浏览器）；
+      用哪个浏览器取决于第 0 步探测到的小红书登录态在哪
 - [ ] 不够就补采一轮；还不行 → 告诉用户图不够，请补拍或换店
 
 ### 第 4 步：筛图（2 分钟）
@@ -61,6 +72,8 @@ schedule_create({
 - [ ] 报清：店名、图数、字数、标签数、数据来源、哪些字段没读到
 - [ ] 提醒五条（尤其入口：任务中心任务 / 真探官 / 打卡）
 - [ ] 让用户发布后回一句“发了没”，并把结果记进 README
+- [ ] **立刻记台账**（写回 published.json，多 agent 共用；做完全篇马上记，不要攒到明天）：
+      `python scripts/memory.py add --workspace <工作区> --store "<全名含分店>" --area "<城市+区+社区+门牌>" --title "<标题>" --picks "<选了哪几张图，几个字>" --notes "<图数/字数/数据来源>" --status 未确认`
 
 ## 三、每天不要超过
 
