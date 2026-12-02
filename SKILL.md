@@ -32,6 +32,31 @@ description: 大众点评探店笔记流水线：选店→取真实数据→小�
 
 ## 一点五、三条铁律（每次开工先过一遍）
 
+### 0. 出图后端：先探测，零安装也能跑
+
+**别假设对方装了 Python。** 开工先探测：
+
+    python scripts/image_dispatch.py probe
+
+它会返回可用后端列表。调度器会自动选，**你不需要关心**——
+但要知道结论，因为这决定了拿到的是「成品图」还是「施工单」：
+
+| 后端 | 需要什么 | 封面中文 |
+|---|---|---|
+| `python-pillow` | Python + Pillow（`pip i Pillow`） | ✅ 站酷快乐体 |
+| `powershell` | **Windows 自带 .NET，零安装** | ✅ 微软雅黑 |
+| `node` | Node + `npm i jpeg-js pngjs` | ⚠️ 需再装 `sharp` 才有中文 |
+| `none` | 都没有 | — |
+
+**`none` 时不要卡住**：照常选店、取数、写文案、出「施工单」（选图方案 + 完整文案），
+告诉用户「图需要在有 Python/PowerShell 的机器上跑一次 scripts/build_note.py」。
+
+调度器命令（等价于直接调 build_note.py，但会自动挑后端）：
+
+    python scripts/image_dispatch.py build   <job.json>
+    python scripts/image_dispatch.py dedup   <图目录> [阈值]
+    python scripts/image_dispatch.py sheet   <图目录> <输出.jpg> [列数]
+
 ### 1. 浏览器路线：先探测，AI 自己判断
 
 CDP 和 bsk **是两条都能走通的路，不是二选一**。开工先探测，不要凭印象选：

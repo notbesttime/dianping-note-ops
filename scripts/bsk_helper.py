@@ -85,11 +85,13 @@ def session_id():
     return str(r.get('session_id'))
 
 
-def get_tab(sid):
-    tl = bsk('tab', 'list', '--session', sid, '--json')
-    for t in ((tl.get('tabs') or []) if isinstance(tl, dict) else []):
-        if t.get('scope') == 'agent':
-            return str(t['tab_id'])
+def get_tab(sid, fresh=False):
+    # fresh=True 每次新建标签——复用旧标签会读到上一个页面的内容
+    if not fresh:
+        tl = bsk('tab', 'list', '--session', sid, '--json')
+        for t in ((tl.get('tabs') or []) if isinstance(tl, dict) else []):
+            if t.get('scope') == 'agent':
+                return str(t['tab_id'])
     return str(bsk('tab', 'create', '--session', sid, '--json').get('tab_id'))
 
 
@@ -129,7 +131,7 @@ def cmd_page(sid, args):
     url = args[0]
     wait = float(args[1]) if len(args) > 1 else 6.0
     expr = args[2] if len(args) > 2 else 'document.body.innerText.slice(0,8000)'
-    tid = get_tab(sid)
+    tid = get_tab(sid, fresh=True)
     try:
         bsk('navigate', url, '--session', sid, '--tab-id', tid, '--json', '--timeout', '45s')
         time.sleep(wait)
@@ -140,6 +142,7 @@ def cmd_page(sid, args):
 
 
 def cmd_poi(sid, args):
+    # 百度 POI 检索（su 端点比 qt=inf 稳，qt=inf 容易触发 need_recaptcha）
     kw = args[0]
     city = args[1] if len(args) > 1 else '220'   # 220 = 岳阳
     tid = get_tab(sid)
@@ -152,14 +155,20 @@ def cmd_poi(sid, args):
                    'https://map.baidu.com/su?wd=' + urllib.parse.quote(kw) +
                    '&cid=' + city + '&type=0&newmap=1&pc_ver=2')
         for line in ((su or {}).get('s') or []):
-            p = line.split('$')
+            p = line.split(chr(36))
             if len(p) < 6:
+                continue
+            if os.environ.get('BSK_RAW'):
+                print('fields=%d' % len(p))
+                for i, v in enumerate(p):
+                    if v:
+                        print('   [%d] %s' % (i, esc(v)))
+                print()
                 continue
             # 字段序：城市, 区/地址, 空, 名称, 城市码, uid, 街道, 地址2
             print('%s | %s | uid=%s' % (esc(p[3]), esc(p[1]), p[5]))
     finally:
         bsk('tab', 'close', tid, '--session', sid, '--json')
-
 
 def cmd_detail(sid, args):
     tid = get_tab(sid)
@@ -171,6 +180,11 @@ def cmd_detail(sid, args):
         for uid in args:
             info = fetch(sid, tid, ctx, 'https://map.baidu.com/?qt=inf&uid=' + uid)
             cont = (info or {}).get('content') or {}
+            # 百度偶尔把 content 返回成数组（多结果），取第一个
+            if isinstance(cont, list):
+                cont = cont[0] if cont else {}
+            if not isinstance(cont, dict):
+                cont = {}
             e = cont.get('ext') or {}
             di = e.get('detail_info') or {}
             bt = ((cont.get('business_time') or {}).get('data') or [])
