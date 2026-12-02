@@ -72,6 +72,39 @@ C 盘一般是系统盘。Python 依赖（`ultralytics` 会顺带拉 torch，好
 - **发布指引**：不同奖励对应不同入口，别发错池子。
 - **每天自动**：问清时间与篇数后建定时任务。
 
+## 不装 Python 也能出图
+
+> 2026-12-02 新增。起因：用户问「别人用这个 skill 是不是需要下载 Python」。
+
+**出图不强制依赖 Python。** 调度器探测本机能力后自动选后端：
+
+```bash
+python scripts/image_dispatch.py probe
+```
+
+```json
+{ "backends": ["python-pillow", "powershell", "node"],
+  "primary": "python-pillow", "zero_install": true }
+```
+
+| 后端 | 需要什么 | 安装成本 | 封面中文 | 跨平台 |
+|---|---|---|---|---|
+| `python-pillow` | Python 3.9+ / Pillow | `pip i Pillow` | ✅ 站酷快乐体 | 全平台 |
+| `powershell` | **Windows 自带 .NET，零安装** | **零** | ✅ 微软雅黑 | 仅 Windows |
+| `node` | Node 18+ / `jpeg-js` `pngjs` | `npm i jpeg-js pngjs` | ⚠️ 需 `sharp` | 全平台 |
+
+三个后端的**出图结果一致**，**感知哈希算法也完全一致**（16×16 灰度 + LANCZOS），
+所以查重阈值 40 通用、结论可互相印证。
+
+Windows 用户**什么都不用装**——PowerShell 后端用的是系统自带的 .NET：
+
+```powershell
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/image_ops.ps1 -Job job.json
+```
+
+探测返回 `none` 时，走「施工单模式」：选图方案 + 完整文案照常产出，
+图在有环境的机器上补跑即可。详见 `references/11-runtimes.md`。
+
 ## 建议在 DSH 中使用
 
 > 本仓库是**agent 无关**的——任何能跑 Python、能读写文件的 agent 都能用。
@@ -254,9 +287,13 @@ references/
   07-troubleshooting.md  28 条实战踩坑
   08-automation.md       每日自动化执行清单
   09-portability.md      哪些能搬、换环境怎么替代
+  11-runtimes.md        多运行时适配：不装 Python 怎么出图
 scripts/                 probe / check_env / xhs_env / cdp_read / xhs_search
                          contact_sheet / check_dedup / build_note / check_copy
                          check_published / memory / browser_probe / bsk_helper
+                         image_dispatch.py  ← 自适应调度（自动挑出图后端）
+                         image_ops.ps1     ← PowerShell 出图后端（零安装）
+                         image_ops.js      ← Node 出图后端
                          requirements
 bundle/                  给非文件系统 agent 的一页提示词 + 多平台部署说明
 ```
