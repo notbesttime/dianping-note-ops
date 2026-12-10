@@ -143,6 +143,10 @@ CDP 和 bsk **是两条都能走通的路，不是二选一**。开工先探测�
 | 6 | 写文案 | 结构 + 禁词 + 标签 + 校验脚本 | references/05-copywriting.md |
 | 7 | 交付 | 告诉用户发哪个入口、怎么关联店铺 | references/02-publishing.md |
 
+> **收尾必做**：跑一次 `python scripts/cleanup_raw.py <工作区>`，
+> 把采集器存下的原始图和 P_ 去重版删掉。只留 `笔记 1/`（成品）、
+> `原图/`（改动备用）和两个 txt。否则一家店会留 50 多张废图。
+
 ## 四、发布这一步永远是用户自己点
 
 我不代发、不模拟点击发布、不碰虚拟定位。我要做的是：把图、文案、店铺名准备好，然后**明确告诉用户从哪个入口进**——不同入口对应不同的奖励进度，见 references/02-publishing.md。
@@ -184,7 +188,7 @@ CDP 和 bsk **是两条都能走通的路，不是二选一**。开工先探测�
 | references/08-automation.md | 每日自动化的执行清单 |
 | references/09-portability.md | 哪些绑 DSH、换环境怎么替代（给非 DSH 的 AI 看） |
 | references/10-image-fallback.md | **采图失败怎么诊断、怎么兜底（手动采图）** |
-| scripts/ | 脚本：`memory.py`（已写店台账）、`bsk_helper.py`（bsk 读页面/查 POI）、`check_env.py`、`xhs_search.py`、`cdp_read.py`、`contact_sheet.py`、`check_dedup.py`、`build_note.py`、`check_copy.py` |
+| scripts/ | 脚本：`memory.py`（已写店台账）、`bsk_helper.py`（bsk 读页面/查 POI）、`check_env.py`、`xhs_search.py`、`cdp_read.py`、`contact_sheet.py`、`check_dedup.py`、`build_note.py`、`check_copy.py`、`cleanup_raw.py`（清理原始图） |
 
 ## 七点五、先确认这个 agent 能干到哪一步
 
