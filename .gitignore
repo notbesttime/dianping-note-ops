@@ -23,6 +23,8 @@ bsk.path
 *.local.json
 .env
 
+.local/
+
 # 系统
 .DS_Store
 Thumbs.db

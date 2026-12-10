@@ -241,6 +241,20 @@ def cmd_multi(sid, args):
     finally:
         bsk('tab', 'close', tid, '--session', sid, '--json')
 
+def cmd_open(sid, args):
+    # 打开页面并保持标签不关（给用户操作，如扫码登录）
+    url = args[0]
+    wait = float(args[1]) if len(args) > 1 else 6.0
+    tid = get_tab(sid, fresh=True)
+    bsk('navigate', url, '--session', sid, '--tab-id', tid, '--json', '--timeout', '45s')
+    time.sleep(wait)
+    ctx = sync(sid, tid)
+    txt = evaluate(sid, tid, ctx, "document.body.innerText.slice(0,600).split(String.fromCharCode(10)).join(' | ')")
+    print('TAB_ID=' + tid)
+    print('URL=' + url)
+    print(txt)
+    print('（标签已保留，处理完再关：bsk tab close ' + tid + ' --session ' + sid + '）')
+
 def main():
     if len(sys.argv) < 2:
         print(__doc__)
@@ -248,7 +262,7 @@ def main():
     mode = sys.argv[1]
     args = sys.argv[2:]
     sid = session_id()
-    fn = {'page': cmd_page, 'poi': cmd_poi, 'detail': cmd_detail, 'dpshop': cmd_dpshop, 'multi': cmd_multi}.get(mode)
+    fn = {'page': cmd_page, 'poi': cmd_poi, 'detail': cmd_detail, 'dpshop': cmd_dpshop, 'multi': cmd_multi, 'open': cmd_open}.get(mode)
     if not fn:
         print('未知模式:', mode)
         return 1
